@@ -56,8 +56,6 @@ export async function main(args: string[]) {
 
   const server = new Server(worker)
 
-  await server.setup()
-
   Deno.serve({ hostname: "0.0.0.0", port }, (request) => server.respond(request))
 }
 

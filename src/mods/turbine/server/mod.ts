@@ -16,10 +16,6 @@ export class Server {
     this.subserver = new RpcServer(worker)
   }
 
-  async setup() {
-    await this.subserver.setup()
-  }
-
   async respond(request: Request) {
     const response = await this.#route(request)
 
@@ -69,10 +65,6 @@ export class RpcServer {
   constructor(
     readonly worker: RpcWorkerClient
   ) { }
-
-  async setup() {
-    await this.worker.setup()
-  }
 
   async respond(request: RpcRequestInit) {
     try {
