@@ -121,7 +121,8 @@ export class RpcServer {
       if (typeof paramsAsHex !== "string")
         throw new RpcInvalidParamsError()
 
-      const params = Uint8Array.fromHex(paramsAsHex)
+      const paramsAsRaw = Uint8Array.fromHex(paramsAsHex)
+      const paramsAsRef = Packed.decode(paramsAsRaw) as unknown[]
 
       if (typeof effortAsHex !== "string")
         throw new RpcInvalidParamsError()
@@ -130,16 +131,16 @@ export class RpcServer {
       if (this.seens.has(effortAsHex))
         throw new RpcInvalidParamsError()
 
-      const effort = Uint8Array.fromHex(effortAsHex)
+      const effortAsRaw = Uint8Array.fromHex(effortAsHex)
 
       using _ = await this.mutex.lockOrWait()
 
       this.seens.add(effortAsHex)
 
-      const proven = new Uint8Array(await crypto.subtle.digest("SHA-256", effort))
+      const proven = new Uint8Array(await crypto.subtle.digest("SHA-256", effortAsRaw))
       const target = (2n ** 256n) / BigInt("0x" + proven.toHex())
 
-      const result = await this.worker.execute(module, method, params, target)
+      const result = await this.worker.execute(module, method, paramsAsRef, target)
 
       return Packed.encode(result).toHex()
     }
@@ -155,7 +156,8 @@ export class RpcServer {
       if (typeof paramsAsHex !== "string")
         throw new RpcInvalidParamsError()
 
-      const params = Uint8Array.fromHex(paramsAsHex)
+      const paramsAsRaw = Uint8Array.fromHex(paramsAsHex)
+      const paramsAsRef = Packed.decode(paramsAsRaw) as unknown[]
 
       if (typeof effortAsHex !== "string")
         throw new RpcInvalidParamsError()
@@ -164,16 +166,16 @@ export class RpcServer {
       if (this.seens.has(effortAsHex))
         throw new RpcInvalidParamsError()
 
-      const effort = Uint8Array.fromHex(effortAsHex)
+      const effortAsRaw = Uint8Array.fromHex(effortAsHex)
 
       using _ = await this.mutex.lockOrWait()
 
       this.seens.add(effortAsHex)
 
-      const proven = new Uint8Array(await crypto.subtle.digest("SHA-256", effort))
+      const proven = new Uint8Array(await crypto.subtle.digest("SHA-256", effortAsRaw))
       const target = (2n ** 256n) / BigInt("0x" + proven.toHex())
 
-      const result = await this.worker.simulate(module, method, params, target)
+      const result = await this.worker.simulate(module, method, paramsAsRef, target)
 
       return Packed.encode(result).toHex()
     }
