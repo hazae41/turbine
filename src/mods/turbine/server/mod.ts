@@ -1,6 +1,7 @@
 import { RpcPaymentError, RpcWorkerClient } from "@hazae41/bobine";
 import { RpcErr, RpcError, RpcInvalidParamsError, RpcMethodNotFoundError, RpcOk, RpcRequestInit } from "@hazae41/jsonrpc";
 import { Mutex } from "@hazae41/mutex";
+import { Packed } from "@hazae41/webpack";
 
 /**
  * Translates HTTP or WebSocket into JSON-RPC
@@ -148,7 +149,7 @@ export class RpcServer {
 
       const result = await this.worker.execute(module, method, params, target)
 
-      return result.toHex()
+      return Packed.encode(result).toHex()
     }
 
     if (request.method === "bob_simulate") {
@@ -182,7 +183,7 @@ export class RpcServer {
 
       const result = await this.worker.simulate(module, method, params, target)
 
-      return result.toHex()
+      return Packed.encode(result).toHex()
     }
 
     throw new RpcMethodNotFoundError()
