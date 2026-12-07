@@ -26,13 +26,19 @@ export class Server {
   }
 
   async respond(request: Request) {
-    const response = await this.#route(request)
+    try {
+      const response = await this.#route(request)
 
-    response.headers.set("Access-Control-Allow-Origin", "*")
-    response.headers.set("Access-Control-Allow-Methods", "*")
-    response.headers.set("Access-Control-Allow-Headers", "*")
+      // debug(response)
 
-    return response
+      return response
+    } catch (error: unknown) {
+      const response = new Response(null, { status: 500 })
+
+      debug(error)
+
+      return response
+    }
   }
 
   async #route(request: Request) {
@@ -45,10 +51,17 @@ export class Server {
     if (request.method === "GET")
       return new Response("Yes it works")
 
-    if (request.method === "POST")
-      return Response.json(await this.serv.respond(await request.json()))
+    if (request.method !== "POST")
+      return new Response(null, { status: 405 })
 
-    return new Response(null, { status: 405 })
+    const data = await request.json().catch(() => null)
+
+    if (data == null)
+      return new Response(null, { status: 400 })
+    if (typeof data !== "object")
+      return new Response(null, { status: 400 })
+
+    return Response.json(await this.serv.respond(data))
   }
 
   #upgrade(request: Request) {
@@ -93,9 +106,9 @@ export class RpcServer {
 
       return new RpcOk(request.id, result)
     } catch (cause: unknown) {
-      debug(cause)
-
       const error = RpcError.rewrap(cause)
+
+      debug(cause)
 
       return new RpcErr(request.id, error)
     }

@@ -31,7 +31,15 @@ export async function main(args: string[]) {
 
   console.log(`Started server with uuid: ${server.uuid}`)
 
-  Deno.serve({ hostname: "0.0.0.0", port }, (request) => server.respond(request))
+  Deno.serve({ hostname: "0.0.0.0", port }, async (request) => {
+    const response = await server.respond(request)
+
+    response.headers.set("Access-Control-Allow-Origin", "*")
+    response.headers.set("Access-Control-Allow-Methods", "*")
+    response.headers.set("Access-Control-Allow-Headers", "*")
+
+    return response
+  })
 }
 
 if (import.meta.main) {
