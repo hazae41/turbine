@@ -8,12 +8,20 @@ import { Packed } from "@hazae41/webpack";
  */
 export class Server {
 
-  readonly subserver: RpcServer
-
   constructor(
-    readonly worker: RpcWorkerClient
-  ) {
-    this.subserver = new RpcServer(worker)
+    readonly serv: RpcServer
+  ) { }
+
+  static async setup(path: string) {
+    return new Server(await RpcServer.setup(path))
+  }
+
+  get path() {
+    return this.serv.path
+  }
+
+  get uuid() {
+    return this.serv.uuid
   }
 
   async respond(request: Request) {
@@ -37,7 +45,7 @@ export class Server {
       return new Response("Yes it works")
 
     if (request.method === "POST")
-      return Response.json(await this.subserver.respond(await request.json()))
+      return Response.json(await this.serv.respond(await request.json()))
 
     return new Response(null, { status: 405 })
   }
@@ -46,7 +54,7 @@ export class Server {
     const { socket, response } = Deno.upgradeWebSocket(request)
 
     socket.addEventListener("message", async (event) => {
-      socket.send(JSON.stringify(await this.subserver.respond(JSON.parse(event.data))))
+      socket.send(JSON.stringify(await this.serv.respond(JSON.parse(event.data))))
     }, { passive: true })
 
     return response
@@ -63,8 +71,18 @@ export class RpcServer {
   readonly mutex = new Mutex(undefined)
 
   constructor(
-    readonly worker: RpcWorkerClient
+    readonly uuid: string,
+    readonly path: string,
+    readonly work: RpcWorkerClient
   ) { }
+
+  static async setup(path: string) {
+    const work = await RpcWorkerClient.spawn(path)
+
+    const uuid = await work.request<string>({ method: "bob_uuid" })
+
+    return new RpcServer(uuid, path, work)
+  }
 
   async respond(request: RpcRequestInit) {
     try {
@@ -75,6 +93,14 @@ export class RpcServer {
   }
 
   async #route(request: RpcRequestInit) {
+    if (request.method === "bob_uuid") {
+      const _ = request.params
+
+      // NOOP
+
+      return this.uuid
+    }
+
     if (request.method === "bob_create") {
       const [codeAsHex, saltAsHex, effortAsHex] = request.params as [string, string, string]
 
@@ -107,7 +133,7 @@ export class RpcServer {
       if (target < (code.length + salt.length))
         throw new RpcPaymentError()
 
-      return await this.worker.create(code, salt)
+      return await this.work.create(code, salt)
     }
 
     if (request.method === "bob_execute") {
@@ -140,7 +166,7 @@ export class RpcServer {
       const proven = new Uint8Array(await crypto.subtle.digest("SHA-256", effortAsRaw))
       const target = (2n ** 256n) / BigInt("0x" + proven.toHex())
 
-      const result = await this.worker.execute(module, method, paramsAsRef, target)
+      const result = await this.work.execute(module, method, paramsAsRef, target)
 
       return Packed.encode(result).toHex()
     }
@@ -175,7 +201,7 @@ export class RpcServer {
       const proven = new Uint8Array(await crypto.subtle.digest("SHA-256", effortAsRaw))
       const target = (2n ** 256n) / BigInt("0x" + proven.toHex())
 
-      const result = await this.worker.simulate(module, method, paramsAsRef, target)
+      const result = await this.work.simulate(module, method, paramsAsRef, target)
 
       return Packed.encode(result).toHex()
     }

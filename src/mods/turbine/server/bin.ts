@@ -1,7 +1,6 @@
 /// <reference lib="deno.ns" />
 
 import { Server } from "@/mods/turbine/server/mod.ts";
-import { RpcWorkerClient } from "@hazae41/bobine";
 import process from "node:process";
 
 export async function main(args: string[]) {
@@ -33,9 +32,9 @@ export async function main(args: string[]) {
 
   console.log("Starting...")
 
-  const worker = await RpcWorkerClient.spawn(path)
+  const server = await Server.setup(path)
 
-  const server = new Server(worker)
+  console.log(`Started server with uuid: ${server.uuid}`)
 
   Deno.serve({ hostname: "0.0.0.0", port }, (request) => server.respond(request))
 }
