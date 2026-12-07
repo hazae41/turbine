@@ -9,8 +9,8 @@
   "scripts": {
     "examine": "deno lint ./src && deno check ./src && deno test -R ./src",
     "prepack": "rm -rf ./out && tsc && tscousin",
-    "produce": "deno run -A ./src/mod.ts serve ./local",
-    "develop": "deno run -A ./src/mod.ts serve ./local --dev"
+    "produce": "NODE_ENV=production deno run -A ./src/bin.ts serve ./local",
+    "develop": "NODE_ENV=development deno run -A ./src/bin.ts serve ./local"
   },
   "files": [
     "./out"

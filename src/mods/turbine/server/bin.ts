@@ -17,11 +17,6 @@ export async function main(args: string[]) {
       continue
     }
 
-    if (arg === "--dev") {
-      process.env.NODE_ENV = "development"
-      continue
-    }
-
     options.path = arg
   }
 

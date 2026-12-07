@@ -24,7 +24,7 @@ export async function main(args: string[]) {
     break
   }
 
-  console.log("serve [--data=<data folder as path>] [--port=<port>] [--dev]")
+  console.log("serve [--data=<data folder as path>] [--port=<port>]")
   return
 }
 
