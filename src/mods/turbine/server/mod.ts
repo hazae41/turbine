@@ -1,3 +1,4 @@
+import { debug } from "@/libs/debug/mod.ts";
 import { RpcPaymentError, RpcWorkerClient } from "@hazae41/bobine";
 import { RpcErr, RpcError, RpcInvalidParamsError, RpcMethodNotFoundError, RpcOk, RpcRequestInit } from "@hazae41/jsonrpc";
 import { Mutex } from "@hazae41/mutex";
@@ -86,9 +87,17 @@ export class RpcServer {
 
   async respond(request: RpcRequestInit) {
     try {
-      return new RpcOk(request.id, await this.#route(request))
+      const result = await this.#route(request)
+
+      // debug(result)
+
+      return new RpcOk(request.id, result)
     } catch (cause: unknown) {
-      return new RpcErr(request.id, RpcError.rewrap(cause))
+      debug(cause)
+
+      const error = RpcError.rewrap(cause)
+
+      return new RpcErr(request.id, error)
     }
   }
 
