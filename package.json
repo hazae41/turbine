@@ -43,6 +43,6 @@
     "unit-tested"
   ],
   "bin": {
-    "turbine": "./out/mod.js"
+    "turbine": "./out/bin.js"
   }
 }
