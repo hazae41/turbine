@@ -233,9 +233,12 @@ export class RpcServer {
     if (request.method === "eth_chainId") {
       const _ = request.params
 
-      const chainId = `0xffff${this.uuid.slice(0, 4)}`
+      const { result } = await this.work.execute("7766abfdf5f577d2ea170cfac0ecf2ba04d28a1b14c876412199fd985fdc4c80", "chainId", [])
 
-      return chainId
+      const chainIdAsInt = result as bigint
+      const chainIdAsHex = chainIdAsInt.toString(16)
+
+      return `0x${chainIdAsHex}`
     }
 
     if (request.method === "eth_blockNumber") {
@@ -252,7 +255,7 @@ export class RpcServer {
       const addressAsHex = addressAsZeroHex.slice(2)
       const addressAsRaw = Uint8Array.fromHex(addressAsHex)
 
-      const { result } = await this.work.execute("87c455740a854f316bb8f7a4a814cacc1ecd40c635540091d986ab408c48ddae", "getTransactionCount", [addressAsRaw])
+      const { result } = await this.work.execute("7766abfdf5f577d2ea170cfac0ecf2ba04d28a1b14c876412199fd985fdc4c80", "getTransactionCount", [addressAsRaw])
 
       const nonce = result as bigint
 
@@ -265,7 +268,7 @@ export class RpcServer {
       const addressAsHex = addressAsZeroHex.slice(2)
       const addressAsRaw = Uint8Array.fromHex(addressAsHex)
 
-      const { result } = await this.work.execute("87c455740a854f316bb8f7a4a814cacc1ecd40c635540091d986ab408c48ddae", "getBalance", [addressAsRaw])
+      const { result } = await this.work.execute("7766abfdf5f577d2ea170cfac0ecf2ba04d28a1b14c876412199fd985fdc4c80", "getBalance", [addressAsRaw])
 
       const balance = result as bigint
 
@@ -278,7 +281,7 @@ export class RpcServer {
       const txAsHex = txAsZeroHex.slice(2)
       const txAsRaw = Uint8Array.fromHex(txAsHex)
 
-      const { result } = await this.work.execute("87c455740a854f316bb8f7a4a814cacc1ecd40c635540091d986ab408c48ddae", "sendRawTransaction", [txAsRaw])
+      const { result } = await this.work.execute("7766abfdf5f577d2ea170cfac0ecf2ba04d28a1b14c876412199fd985fdc4c80", "sendRawTransaction", [txAsRaw])
 
       const digest = result as Uint8Array<ArrayBuffer>
 
