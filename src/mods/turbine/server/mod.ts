@@ -1,5 +1,5 @@
 import { debug } from "@/libs/debug/mod.ts";
-import { RpcPaymentError, RpcWorkerClient } from "@hazae41/bobine";
+import { RpcWorkerClient } from "@hazae41/bobine";
 import { RpcErr, RpcError, RpcInvalidParamsError, RpcMethodNotFoundError, RpcOk, RpcRequestInit } from "@hazae41/jsonrpc";
 import { Mutex } from "@hazae41/mutex";
 import { Packed } from "@hazae41/webpack";
@@ -100,9 +100,11 @@ export class RpcServer {
 
   async respond(request: RpcRequestInit) {
     try {
+      debug(request)
+
       const result = await this.#route(request)
 
-      // debug(result)
+      debug(result)
 
       return new RpcOk(request.id, result)
     } catch (cause: unknown) {
@@ -153,7 +155,7 @@ export class RpcServer {
       const target = (2n ** 256n) / BigInt("0x" + proven.toHex())
 
       if (target < (code.length + salt.length))
-        throw new RpcPaymentError()
+        throw new RpcError(-32002, "Payment required")
 
       return await this.work.create(code, salt)
     }
@@ -226,6 +228,179 @@ export class RpcServer {
       const result = await this.work.simulate(module, method, paramsAsRef, target)
 
       return Packed.encode(result).toHex()
+    }
+
+    if (request.method === "eth_chainId") {
+      const _ = request.params
+
+      const chainId = `0xffff${this.uuid.slice(0, 4)}`
+
+      return chainId
+    }
+
+    if (request.method === "eth_blockNumber") {
+      const _ = request.params
+
+      const blockNumber = `0x${Math.floor(Date.now() / 1000).toString(16)}`
+
+      return blockNumber
+    }
+
+    if (request.method === "eth_getTransactionCount") {
+      const [addressAsZeroHex] = request.params as [string]
+
+      const addressAsHex = addressAsZeroHex.slice(2)
+      const addressAsRaw = Uint8Array.fromHex(addressAsHex)
+
+      const { result } = await this.work.execute("87c455740a854f316bb8f7a4a814cacc1ecd40c635540091d986ab408c48ddae", "getTransactionCount", [addressAsRaw])
+
+      const nonce = result as bigint
+
+      return `0x${nonce.toString(16)}`
+    }
+
+    if (request.method === "eth_getBalance") {
+      const [addressAsZeroHex] = request.params as [string]
+
+      const addressAsHex = addressAsZeroHex.slice(2)
+      const addressAsRaw = Uint8Array.fromHex(addressAsHex)
+
+      const { result } = await this.work.execute("87c455740a854f316bb8f7a4a814cacc1ecd40c635540091d986ab408c48ddae", "getBalance", [addressAsRaw])
+
+      const balance = result as bigint
+
+      return `0x${balance.toString(16)}`
+    }
+
+    if (request.method === "eth_sendRawTransaction") {
+      const [txAsZeroHex] = request.params as [string]
+
+      const txAsHex = txAsZeroHex.slice(2)
+      const txAsRaw = Uint8Array.fromHex(txAsHex)
+
+      const { result } = await this.work.execute("87c455740a854f316bb8f7a4a814cacc1ecd40c635540091d986ab408c48ddae", "sendRawTransaction", [txAsRaw])
+
+      const digest = result as Uint8Array<ArrayBuffer>
+
+      return `0x${digest.toHex()}`
+    }
+
+    if (request.method === "eth_getBlockByNumber") {
+      const [blockNumber] = request.params as [string]
+
+      const block = {
+        number: blockNumber,
+        hash: `0x${"0".repeat(64)}`,
+        parentHash: `0x${"0".repeat(64)}`,
+        nonce: "0x0",
+        sha3Uncles: `0x${"0".repeat(64)}`,
+        logsBloom: `0x${"0".repeat(512)}`,
+        transactionsRoot: `0x${"0".repeat(64)}`,
+        stateRoot: `0x${"0".repeat(64)}`,
+        receiptsRoot: `0x${"0".repeat(64)}`,
+        miner: `0x${"0".repeat(40)}`,
+        difficulty: "0x0",
+        totalDifficulty: "0x0",
+        extraData: "0x",
+        size: "0x0",
+        gasLimit: "0x0",
+        gasUsed: "0x0",
+        timestamp: `0x${Math.floor(Date.now() / 1000).toString(16)}`,
+        transactions: [],
+        uncles: []
+      }
+
+      return block
+    }
+
+    if (request.method === "eth_getBlockByHash") {
+      const [blockHash] = request.params as [string]
+
+      const block = {
+        number: "0x0",
+        hash: blockHash,
+        parentHash: `0x${"0".repeat(64)}`,
+        nonce: "0x0",
+        sha3Uncles: `0x${"0".repeat(64)}`,
+        logsBloom: `0x${"0".repeat(512)}`,
+        transactionsRoot: `0x${"0".repeat(64)}`,
+        stateRoot: `0x${"0".repeat(64)}`,
+        receiptsRoot: `0x${"0".repeat(64)}`,
+        miner: `0x${"0".repeat(40)}`,
+        difficulty: "0x0",
+        totalDifficulty: "0x0",
+        extraData: "0x",
+        size: "0x0",
+        gasLimit: "0x0",
+        gasUsed: "0x0",
+        timestamp: `0x${Math.floor(Date.now() / 1000).toString(16)}`,
+        transactions: [],
+        uncles: []
+      }
+
+      return block
+    }
+
+    if (request.method === "eth_gasPrice") {
+      const _ = request.params
+
+      const gasPrice = `0x0`
+
+      return gasPrice
+    }
+
+    if (request.method === "eth_estimateGas") {
+      const _ = request.params
+
+      const estimateGas = `0x0`
+
+      return estimateGas
+    }
+
+    if (request.method === "eth_getTransactionReceipt") {
+      const [hash] = request.params as [string]
+
+      const receipt = {
+        transactionHash: hash,
+        transactionIndex: "0x0",
+        blockHash: `0x${"0".repeat(64)}`,
+        blockNumber: "0x0",
+        from: `0x${"0".repeat(40)}`,
+        to: `0x${"0".repeat(40)}`,
+        cumulativeGasUsed: "0x0",
+        effectiveGasPrice: "0x0",
+        gasUsed: "0x0",
+        contractAddress: null,
+        logs: [],
+        logsBloom: `0x${"0".repeat(512)}`,
+        type: "0x0",
+        status: "0x1"
+      }
+
+      return receipt
+    }
+
+    if (request.method === "eth_getTransactionByHash") {
+      const [hash] = request.params as [string]
+
+      const transaction = {
+        blockHash: `0x${"0".repeat(64)}`,
+        blockNumber: "0x0",
+        from: `0x${"0".repeat(40)}`,
+        gas: "0x0",
+        gasPrice: "0x0",
+        hash: hash,
+        input: "0x",
+        nonce: "0x0",
+        to: `0x${"0".repeat(40)}`,
+        transactionIndex: "0x0",
+        value: "0x0",
+        v: "0x0",
+        r: "0x0",
+        s: "0x0"
+      }
+
+      return transaction
     }
 
     throw new RpcMethodNotFoundError()
