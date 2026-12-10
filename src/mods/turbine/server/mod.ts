@@ -27,15 +27,17 @@ export class Server {
 
   async respond(request: Request) {
     try {
+      debug("->", request)
+
       const response = await this.#route(request)
 
-      // debug(response)
+      debug("<-", response)
 
       return response
     } catch (error: unknown) {
       const response = new Response(null, { status: 500 })
 
-      debug(error)
+      debug("<-", error)
 
       return response
     }
@@ -100,17 +102,17 @@ export class RpcServer {
 
   async respond(request: RpcRequestInit) {
     try {
-      debug(request)
+      debug("->", request)
 
       const result = await this.#route(request)
 
-      debug(result)
+      debug("<-", result)
 
       return new RpcOk(request.id, result)
     } catch (cause: unknown) {
       const error = RpcError.rewrap(cause)
 
-      debug(cause)
+      debug("<-", cause)
 
       return new RpcErr(request.id, error)
     }
